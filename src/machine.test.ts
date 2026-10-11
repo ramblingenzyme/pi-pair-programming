@@ -2,6 +2,7 @@ import { describe, expect, it } from "expect-native";
 import { createActor } from "xstate";
 import {
   type PairSnapshot,
+  banner,
   isDiscussing,
   isReadOnly,
   isWorking,
@@ -19,6 +20,16 @@ function started() {
 const phase = (actor: ReturnType<typeof started>) => phaseOf(actor.getSnapshot());
 
 describe("pairMachine", () => {
+  it("asks for checkpoint summaries as visible text", () => {
+    const actor = started();
+    actor.send({ type: "TASK", task: "t", effort: "trivial" });
+    actor.send({ type: "CHECKPOINT" });
+
+    expect(banner(actor.getSnapshot())).toContain(
+      "Output a concise summary as visible text, not in reasoning tokens",
+    );
+  });
+
   it("routes trivial tasks straight to BUILD", () => {
     const actor = started();
     actor.send({ type: "TASK", task: "fix typo", effort: "trivial" });

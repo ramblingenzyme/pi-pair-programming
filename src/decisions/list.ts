@@ -160,7 +160,7 @@ export class DecisionListComponent {
     } else {
       const unaddressed = filteredDecisions.filter((d) => !d.addressed).length;
       const total = filteredDecisions.length;
-      lines.push(truncateToWidth(`  ${th.fg("muted", `${unaddressed}/${total} addressed`)}`, width));
+      lines.push(truncateToWidth(`  ${th.fg("muted", `${unaddressed}/${total} unaddressed`)}`, width));
       lines.push("");
 
       const selectedIndex =

@@ -45,6 +45,8 @@ export function registerTurnHooks(
     return { type: "custom_message", ...msg() };
   }
 
+  // continue: true stays inside the run, so before_agent_start never banners the new phase; the
+  // entry also gives settle a non-assistant tail, without which pi rejects the continuation.
   function moveOn(event: PairEvent) {
     actor.send(event);
     return { entries: [bannerEntry()], continue: true };
@@ -108,9 +110,15 @@ export function registerTurnHooks(
 
   // PROTOCOL goes in whether or not there is a task: toggling it would change the system prompt,
   // and so the cached prefix of the whole conversation, at every task boundary.
-  pi.on("before_agent_start", async (event) => {
+  pi.on("before_agent_start", async (event, ctx) => {
     const systemPrompt = `${event.systemPrompt}\n\n${PROTOCOL}`;
-    return context().task ? { message: msg(), systemPrompt } : { systemPrompt };
+    if (!context().task) return { systemPrompt };
+    const banner = msg();
+    const lastBanner = ctx.sessionManager
+      .getBranch()
+      .findLast((e) => e.type === "custom_message" && e.customType === banner.customType);
+    const unchanged = lastBanner?.type === "custom_message" && lastBanner.content === banner.content;
+    return unchanged ? { systemPrompt } : { message: banner, systemPrompt };
   });
 
   async function proposePhaseChange(ctx: ExtensionContext, target: string): Promise<boolean> {

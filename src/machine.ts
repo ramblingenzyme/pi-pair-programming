@@ -315,7 +315,7 @@ Read-only. Discuss the work with the user. Do not edit or write files. Use the \
         ? "\nConsider: Were there other significant decisions during this work that should be recorded?"
         : "\nConsider: Did you make any significant decisions during this work? Use `record_decision` to capture architectural choices, approach decisions, or tradeoffs.";
       return `[PHASE: CHECKPOINT]${taskLine}
-Stop. Summarize what changed and where, what is verified and how, what is still open. Then wait. Do not call the \`propose\` tool until the user responds.
+Stop. Output a concise summary as visible text, not in reasoning tokens: what changed and where, what is verified and how, and what is still open. Then wait. Do not call the \`propose\` tool until the user responds.
 
 Decisions recorded:
 ${recorded}${reflectionPrompt}`;

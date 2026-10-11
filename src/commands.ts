@@ -138,7 +138,7 @@ export function registerCommands(
       await abortRunningTurn(ctx);
       actor.send({ type: "TOGGLE_VIBE" });
       ctx.ui.notify(isVibe ? "Vibe mode off" : "Vibe mode on", "info");
-      pi.sendMessage(bannerMessage(actor.getSnapshot()), { triggerTurn: true });
+      pi.sendMessage(bannerMessage(actor.getSnapshot(), decisions.getState().decisions));
     },
   });
 

@@ -54,7 +54,7 @@ function computeTokenStats(ctx: ExtensionContext): { input: number; output: numb
   for (const e of ctx.sessionManager.getBranch()) {
     if (e.type === "message" && e.message.role === "assistant") {
       const m = e.message as AssistantMessage;
-      input += m.usage.input;
+      input += m.usage.input + (m.usage.cacheRead ?? 0) + (m.usage.cacheWrite ?? 0);
       output += m.usage.output;
       cost += m.usage.cost.total;
     }

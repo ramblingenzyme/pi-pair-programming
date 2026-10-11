@@ -29,6 +29,16 @@ export function registerSessionHooks(
     state.footerRequestRender?.();
   }
 
+  // Subscribed once: reset() carries observers over to each session's new actor.
+  let lastMode: string | undefined;
+  actor.subscribe((snapshot) => {
+    pi.appendEntry(STATE_ENTRY, actor.getPersistedSnapshot());
+    const mode = JSON.stringify(snapshot.value);
+    if (mode === lastMode) return;
+    lastMode = mode;
+    applyPhase(snapshot);
+  });
+
   pi.on("session_start", async (_event, ctx) => {
     state.session = ctx;
     todos.load(ctx);
@@ -37,15 +47,8 @@ export function registerSessionHooks(
       .getBranch()
       .filter((e) => e.type === "custom" && e.customType === STATE_ENTRY)
       .pop() as { data?: PairSnapshot } | undefined;
+    lastMode = undefined;
     actor.reset(restorable(saved?.data));
-    let lastMode: string | undefined;
-    actor.subscribe((snapshot) => {
-      pi.appendEntry(STATE_ENTRY, actor.getPersistedSnapshot());
-      const mode = JSON.stringify(snapshot.value);
-      if (mode === lastMode) return;
-      lastMode = mode;
-      applyPhase(snapshot);
-    });
     actor.start();
 
     const { factory, requestRender } = buildFooter(actor, todos, decisions, ctx);
