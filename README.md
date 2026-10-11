@@ -42,7 +42,7 @@ At the review, choose **Discuss**, **Continue building** (or **Continue refining
 
 ### Who decides what
 
-- **Hard rules run first, and the judge can't override them.** These are destructive-command confirmation, read-only enforcement, the 4-edit limit, and which review gates the judge may pass at all.
+- **Hard rules run first, and the judge can't override them.** These are confirmation for destructive commands and any git subcommand outside a read-only allowlist (`status`, `diff`, `log`, `show`, `blame`, `grep`, `ls-files`, `rev-parse`), read-only enforcement, the 4-edit limit, and which review gates the judge may pass at all.
 - **The judge handles the ambiguous middle:** effort classification, and whether to stop for a mid-run checkpoint. It may also finish a trivial task without review.
 - **You decide everything else:** approving plans, agreeing refinements, and leaving checkpoints. The agent can _propose_ moving on with `propose`, but you confirm it.
 
@@ -106,7 +106,7 @@ pnpm check   # tsc
 | `machine.ts`        | The xstate phase machine, snapshot persistence, phase helpers.            |
 | `tools.ts`          | Tool registration (`propose`, `checkpoint`, `record_decision`).           |
 | `commands.ts`       | Slash commands (`/design`, `/continue`, `/refine`, `/done`, `/phase`, `/judge-model`). |
-| `rules.ts`          | Hard rules (destructive commands, read-only enforcement, thrash limit).   |
+| `rules.ts`          | Hard rules (destructive and non-read-only git confirms, read-only enforcement, thrash limit). |
 | `session-hooks.ts`  | `session_start`, `session_before_compact`, `session_compact` hook registration. |
 | `turn-hooks.ts`     | `input`, `before_agent_start`, `tool_call`, `turn_end`, `agent_before_settle` hook registration. |
 | `src/judge/config.ts` | Judge model resolution and session-scoped override persistence.         |

@@ -28,7 +28,7 @@ Read-only is a state tag (`readOnly`), not a phase list. Edit/write tools are re
 - **`machine.ts`**: xstate phase machine, snapshot persistence, phase helpers
 - **`tools.ts`**: Tool registration (`propose`, `checkpoint`, `record_decision`)
 - **`commands.ts`**: Slash commands (`/design`, `/continue`, `/refine`, `/done`, `/phase`, `/judge-model`)
-- **`rules.ts`**: Hard deterministic rules (destructive commands, read-only enforcement, thrash limit)
+- **`rules.ts`**: Hard deterministic rules (confirm for destructive commands and non-allowlisted git, read-only enforcement, thrash limit)
 - **`session-hooks.ts`**: `session_start`, `session_before_compact`, `session_compact` hook registration
 - **`turn-hooks.ts`**: `input`, `before_agent_start`, `tool_call`, `turn_end`, `agent_before_settle` hook registration
 - **`src/judge/config.ts`**: Judge model resolution and session-scoped override persistence

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "expect-native";
 import {
   deciderMayPass,
-  isDestructive,
   isMutating,
   isThrashing,
   midRunCheckpoint,
+  needsConfirm,
 } from "./rules.ts";
 
-describe("isDestructive", () => {
+describe("needsConfirm", () => {
   for (const command of [
     "rm -rf build",
     "sudo make install",
@@ -16,11 +16,29 @@ describe("isDestructive", () => {
     "chmod 0777 file",
     "chmod 4777 file",
     "chmod 777 file",
+    "git restore .",
+    "git branch -D main",
+    "git branch -d merged",
+    "git commit -m x",
+    "git status && git commit -am x",
+    "git --no-pager log; git push",
+    "find . -name '*.ts' -delete",
+    "find . -exec rm {} +",
   ]) {
-    it(`catches ${command}`, () => expect(isDestructive(command)).toBe(true));
+    it(`catches ${command}`, () => expect(needsConfirm(command)).toBe(true));
   }
-  for (const command of ["ls -la", "git status", "rm file.txt", "npm test"]) {
-    it(`allows ${command}`, () => expect(isDestructive(command)).toBe(false));
+  for (const command of [
+    "ls -la",
+    "git status",
+    "git --no-pager diff",
+    "git -C src log --oneline | head",
+    "git show HEAD:src/rules.ts",
+    "cat .gitignore",
+    "rm file.txt",
+    "npm test",
+    "find . -name '*.ts'",
+  ]) {
+    it(`allows ${command}`, () => expect(needsConfirm(command)).toBe(false));
   }
 });
 
@@ -33,6 +51,7 @@ describe("isMutating", () => {
     "cmd 2>/dev/null | head",
     "cmd 2> /dev/null",
     "cmd >&2",
+    "perl -ne 'print if /x/' f",
   ]) {
     it(`allows ${command} in read-only phases`, () => expect(isMutating(command)).toBe(false));
   }
@@ -45,6 +64,10 @@ describe("isMutating", () => {
     "cmd 2>file",
     "cmd &>file",
     "cmd >&file",
+    "perl -pi -e s/a/b/ f",
+    "git rm a.ts",
+    "git branch -a",
+    "git diff --output=patch.txt",
   ]) {
     it(`blocks ${command} in read-only phases`, () => expect(isMutating(command)).toBe(true));
   }

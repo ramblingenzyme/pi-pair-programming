@@ -19,7 +19,7 @@ import {
 } from "./machine.ts";
 import {
   WRITE_TOOLS,
-  isDestructive,
+  needsConfirm,
   isMutating,
   isThrashing,
   midRunCheckpoint,
@@ -139,14 +139,14 @@ export function registerTurnHooks(
         const target = readOnlyTargetPhase(actor.getSnapshot());
         const currentPhase = phase();
         if (!target) return { block: true, reason: `${currentPhase} phase is read-only.` };
-        // A destructive call folds the phase move and the allowance into one confirm, so the
-        // user isn't asked to move to a writable phase and then separately asked to allow the
-        // same command. Every destructive command is mutating, so this always matches here.
-        if (isDestructive(command)) {
+        // A call needing confirmation folds the phase move and the allowance into one confirm, so
+        // the user isn't asked to move to a writable phase and then separately asked to allow the
+        // same command. Every such command is mutating, so this always matches here.
+        if (needsConfirm(command)) {
           if (!ctx.hasUI)
             return { block: true, reason: `${currentPhase} phase is read-only.` };
           const choice = await ctx.ui.select(
-            `Destructive command in ${currentPhase} phase:\n\n  ${command}\n\nMove to ${target} and allow?`,
+            `Confirm command in ${currentPhase} phase:\n\n  ${command}\n\nMove to ${target} and allow?`,
             ["No", `Yes, move to ${target}`],
             { signal: ctx.signal },
           );
@@ -160,12 +160,12 @@ export function registerTurnHooks(
         actor.send({ type: "CONTINUE" });
         return;
       }
-      if (isDestructive(command)) {
+      if (needsConfirm(command)) {
         if (!ctx.hasUI)
-          return { block: true, reason: "Destructive command blocked (no UI to confirm)" };
+          return { block: true, reason: "Command needs confirmation (no UI to confirm)" };
         // Wired to the run's abort signal so the dialog closes with the turn.
         const choice = await ctx.ui.select(
-          `Destructive command:\n\n  ${command}\n\nAllow?`,
+          `Confirm command:\n\n  ${command}\n\nAllow?`,
           ["No", "Yes"],
           { signal: ctx.signal },
         );

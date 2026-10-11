@@ -12,7 +12,7 @@ export const THRASH_LIMIT = 4;
 const DESTRUCTIVE = [
   /\brm\s+(-\w*[rf]\w*|--recursive|--force)/i,
   /\bsudo\b/i,
-  /\bgit\s+(push\s+.*(-f\b|--force)|reset\s+--hard|clean\s+-\w*f|checkout\s+--\s)/i,
+  /\bfind\b.*\s(-delete|-exec(dir)?\s+rm)\b/i,
   /\b(drop|truncate)\s+(table|database)\b/i,
   /\bdd\b.*\bof=/i,
   /\bmkfs\b/i,
@@ -21,21 +21,34 @@ const DESTRUCTIVE = [
 
 // Anything that can mutate the filesystem or the world. DESIGN and CHECKPOINT are read-only phases.
 const MUTATING = [
-  ...DESTRUCTIVE,
   /\b(rm|rmdir|mv|cp|mkdir|touch|ln|tee|truncate|shred|chmod|chown)\b/i,
   /(^|[^>])>(?!&[0-9-])(?!>&[0-9-])(?!\s*\/dev\/null)/,
   /\bsed\s+(-\w*i|--in-place)/i,
+  // diff, log and show write to a file with --output, same as a redirect.
+  /\bgit\b.*\s--output\b/,
+  /\bperl\s+(-\w+\s+)*-\w*i/,
   /\b(npm|pnpm|yarn|bun)\s+(install|add|remove|uninstall|update|ci|publish|link)\b/i,
   /\bpip3?\s+(install|uninstall)\b/i,
-  /\bgit\s+(add|commit|push|pull|merge|rebase|reset|checkout|switch|stash|cherry-pick|revert|tag|init|clone|apply)\b/i,
 ];
 
-export function isDestructive(command: string): boolean {
-  return DESTRUCTIVE.some((p) => p.test(command));
+// Git is allowlisted rather than pattern-matched: an unlisted subcommand fails closed, to a confirm.
+const GIT_READ_ONLY = new Set(["status", "diff", "log", "show", "blame", "grep", "ls-files", "rev-parse"]);
+// git, its global options (-C and -c take a value), then the subcommand.
+const GIT_CALL = /\bgit(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(\w[\w-]*)/g;
+
+function hasUnlistedGit(command: string): boolean {
+  for (const [, subcommand] of command.matchAll(GIT_CALL)) {
+    if (!GIT_READ_ONLY.has(subcommand)) return true;
+  }
+  return false;
+}
+
+export function needsConfirm(command: string): boolean {
+  return DESTRUCTIVE.some((p) => p.test(command)) || hasUnlistedGit(command);
 }
 
 export function isMutating(command: string): boolean {
-  return MUTATING.some((p) => p.test(command));
+  return needsConfirm(command) || MUTATING.some((p) => p.test(command));
 }
 
 export function isThrashing(writesPerFile: Map<string, number>): string | undefined {
