@@ -25,7 +25,7 @@ Judgment calls default to the user's current session model with thinking turned 
 | **BUILD**      | Everything.                                                                                                                                                                         | A checkpoint, forced, judged, or requested by the agent; or the agent finishing.                         |
 | **CHECKPOINT** | Read only. It summarises its work, then discusses it with you.                                                                                                                      | You continue, re-plan, refine, or finish. From a refine checkpoint, you can also go back to building.    |
 | **PROPOSE**    | Read only. It proposes what is worth compressing, meaning duplication that already exists in the code, not terseness. You discuss the proposal the way you discuss a checkpoint.    | You agree to the proposal.                                                                               |
-| **REFINE**     | It compresses what you agreed, without changing behaviour.                                                                                                                          | The agent calls `checkpoint`, or a failure stops it.                                             |
+| **REFINE**     | It compresses what you agreed, without changing behaviour.                                                                                                                          | The agent calls `checkpoint`, a failure stops it, or 4 edits to one file block further writes.   |
 | **VIBE**       | Override mode. No phase enforcement, no checkpoints, no read-only restrictions. Work directly with the user.                                                                        | Toggle off to return to normal workflow.                                                    |
 
 Each new prompt in IDLE is classified by effort. **Trivial** tasks go straight to BUILD. **Standard** and **complex** tasks start in DESIGN. For complex tasks the agent is told to explore the code before proposing a plan.
@@ -35,7 +35,7 @@ The rules of the whole workflow are appended to the system prompt. A short banne
 ### Checkpoints
 
 - **Mid-run in BUILD:** the judge decides whether enough has changed to deserve a look. Editing the same file 4 times forces a checkpoint whatever the judge says. No checkpoint happens on a turn where a tool failed, because the agent is presumably fixing it.
-- **Mid-run in REFINE:** the reverse applies. A failed tool result forces a checkpoint at once, because a refactor that breaks something has a bug and shouldn't be fixed forward.
+- **Mid-run in REFINE:** the reverse applies. A failed tool result forces a checkpoint at once, because a refactor that breaks something has a bug and shouldn't be fixed forward. After 4 edits to the same file, further writes are blocked until the agent checkpoints.
 - **When a run finishes:** the review appears. The agent's last message serves as the summary.
 
 At the review, choose **Discuss**, **Continue building** (or **Continue refining** and **Continue building** from a refine checkpoint), **Propose refinements**, or **Task done**. Typing a message instead starts a discussion, and the selector stays away until you leave with a command. The status line shows how to leave.

@@ -15,7 +15,7 @@ States: **IDLE** → **DESIGN** → **BUILD** → **CHECKPOINT** → (optional *
 - **BUILD**: Implementation. Checkpoints happen mid-run (judge decides or 4 writes to same file).
 - **CHECKPOINT**: Read-only review. User can continue, re-plan, refine, or finish. From a refine checkpoint, user can also go back to building.
 - **PROPOSE**: Read-only refinement proposal. User agrees what to compress.
-- **REFINE**: Apply agreed compression. Checkpoint when done or on failure.
+- **REFINE**: Apply agreed compression. Checkpoint when done or on failure; 4 writes to the same file block further writes until it does.
 - **VIBE**: Override mode. No phase enforcement, no checkpoints, no read-only restrictions.
 
 The workflow supports staged implementation: BUILD → CHECKPOINT → REFINE → CHECKPOINT → BUILD → DONE. After refining, you can continue refining or return to building.

@@ -151,7 +151,12 @@ export const pairMachine = setup({
             },
             // Behaviour-preserving compression. It starts by agreeing what is worth compressing.
             PROPOSE: { ...review, entry: "enterRefine", on: { CONTINUE: "REFINE" } },
-            REFINE: { tags: "working", on: { CHECKPOINT: "CHECKPOINT" } },
+            // Re-entered from a refine checkpoint without passing PROPOSE, so it resets writes itself.
+            REFINE: {
+              entry: "enterRefine",
+              tags: "working",
+              on: { WRITE: { actions: "countWrite" }, CHECKPOINT: "CHECKPOINT" },
+            },
           },
         },
       },

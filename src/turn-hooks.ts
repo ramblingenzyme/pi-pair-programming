@@ -13,6 +13,7 @@ import {
   bannerMessage,
   isDiscussing,
   isReadOnly,
+  isWorking,
   phaseOf,
   readOnlyTargetPhase,
   PROTOCOL,
@@ -187,10 +188,11 @@ export function registerTurnHooks(
         return { block: true, reason: `${currentPhase} phase is read-only.` };
       }
     }
-    if (isThrashing(writeCounts())) {
-      return { block: true, reason: "Checkpoint required before further writes." };
-    }
-    if (phase() === "BUILD") {
+    // Only working phases count writes; counts from an earlier run linger in IDLE and VIBE.
+    if (isWorking(actor.getSnapshot())) {
+      if (isThrashing(writeCounts())) {
+        return { block: true, reason: "Checkpoint required before further writes." };
+      }
       actor.send({ type: "WRITE", path: (event.input as { path: string }).path });
     }
   });

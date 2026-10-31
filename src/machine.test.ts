@@ -65,6 +65,20 @@ describe("pairMachine", () => {
     expect(actor.getSnapshot().context.writesPerFile).toEqual([]);
   });
 
+  it("counts writes in REFINE and resets them when refining resumes", () => {
+    const actor = started();
+    actor.send({ type: "TASK", task: "t", effort: "trivial" });
+    actor.send({ type: "CHECKPOINT" });
+    actor.send({ type: "REFINE" });
+    actor.send({ type: "CONTINUE" });
+    actor.send({ type: "WRITE", path: "a.ts" });
+    expect(actor.getSnapshot().context.writesPerFile).toEqual([["a.ts", 1]]);
+    actor.send({ type: "CHECKPOINT" });
+    actor.send({ type: "CONTINUE" });
+    expect(phase(actor)).toBe("REFINE");
+    expect(actor.getSnapshot().context.writesPerFile).toEqual([]);
+  });
+
   it("DONE clears the task from any phase", () => {
     const actor = started();
     actor.send({ type: "TASK", task: "t", effort: "complex" });

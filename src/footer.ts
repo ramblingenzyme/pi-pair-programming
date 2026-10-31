@@ -102,6 +102,8 @@ export function buildFooter(
   ctx: ExtensionContext,
 ) {
   let requestRender: (() => void) | undefined;
+  // Keyed on the leaf: totals only change when an entry lands or the branch moves, not per render.
+  let cachedStats: { leafId: string | null; stats: ReturnType<typeof computeTokenStats> } | undefined;
 
   const factory = (tui: TUI, _theme: Theme, footerData: ReadonlyFooterDataProvider) => {
     requestRender = () => tui.requestRender();
@@ -147,7 +149,11 @@ export function buildFooter(
         // Build right side: model (thinking) • $cost • context%↑input ↓output
         const model = ctx.model?.id || "no-model";
         const thinking = ctx.thinkingLevel || "off";
-        const stats = computeTokenStats(ctx);
+        const leafId = ctx.sessionManager.getLeafId();
+        if (cachedStats?.leafId !== leafId) {
+          cachedStats = { leafId, stats: computeTokenStats(ctx) };
+        }
+        const { stats } = cachedStats;
         const contextUsage = ctx.getContextUsage();
         const contextPercent = contextUsage?.percent ?? null;
         const contextText = contextPercent !== null ? `${Math.round(contextPercent)}%` : "?";
