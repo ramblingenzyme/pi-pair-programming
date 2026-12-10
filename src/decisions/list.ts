@@ -10,6 +10,7 @@ import {
   renderListItem,
   renderHeader,
   renderFooter,
+  wrapWithHangingIndent,
 } from "../ui/list-utils.ts";
 import type { Decision, DecisionStore } from "./store.ts";
 
@@ -169,13 +170,13 @@ export class DecisionListComponent {
           : undefined;
 
       for (const [i, decision] of filteredDecisions.entries()) {
-        lines.push(renderListItem(th, i, selectedIndex, decision.addressed, decision.decision, width));
+        lines.push(...renderListItem(th, i, selectedIndex, decision.addressed, decision.decision, width));
 
         // Show alternatives only when selected and not addressed
         if (selectedIndex === i && !decision.addressed && decision.alternatives.length > 0) {
           const altsText = decision.alternatives.join(", ");
           lines.push(
-            truncateToWidth(`       ${th.fg("dim", `alternatives: ${altsText}`)}`, width),
+            ...wrapWithHangingIndent("       ", th.fg("dim", `alternatives: ${altsText}`), width),
           );
         }
       }

@@ -139,7 +139,7 @@ export class TodoListComponent {
           : undefined;
 
       for (const [i, todo] of state.todos.entries()) {
-        lines.push(renderListItem(th, i, selectedIndex, todo.done, todo.text, width));
+        lines.push(...renderListItem(th, i, selectedIndex, todo.done, todo.text, width));
       }
     }
 

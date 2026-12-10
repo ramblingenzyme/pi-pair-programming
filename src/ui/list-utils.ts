@@ -1,5 +1,5 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 
 export type ListMode = "focused" | "empty" | "pendingDelete";
 
@@ -71,6 +71,7 @@ export function confirmDelete(
 
 /**
  * Render a numbered list item with selection indicator, check mark, and text.
+ * The selected item wraps to show its full text; the rest truncate to one line.
  */
 export function renderListItem(
   theme: Theme,
@@ -79,7 +80,7 @@ export function renderListItem(
   isDone: boolean,
   text: string,
   width: number,
-): string {
+): string[] {
   const selected = selectedIndex === index;
   const prefix = selected ? theme.fg("accent", "▸ ") : "  ";
   const check = isDone ? theme.fg("success", "✓") : theme.fg("dim", "○");
@@ -90,7 +91,21 @@ export function renderListItem(
       ? theme.fg("text", text)
       : theme.fg("muted", text);
 
-  return truncateToWidth(`${prefix}${check} ${num} ${displayText}`, width);
+  const lead = `${prefix}${check} ${num} `;
+  return selected
+    ? wrapWithHangingIndent(lead, displayText, width)
+    : [truncateToWidth(`${lead}${displayText}`, width)];
+}
+
+/**
+ * Wrap text after a lead, aligning continuation lines under the text's first column.
+ */
+export function wrapWithHangingIndent(lead: string, text: string, width: number): string[] {
+  const leadWidth = visibleWidth(lead);
+  const indent = " ".repeat(leadWidth);
+  return wrapTextWithAnsi(text, Math.max(1, width - leadWidth)).map((line, i) =>
+    truncateToWidth(`${i === 0 ? lead : indent}${line}`, width),
+  );
 }
 
 /**
