@@ -1,6 +1,8 @@
-# 4. Plans are approved only by a person
+---
+status: accepted
+---
 
-**Status:** accepted. Amends ADR 2.
+# 4. Plans are approved only by a person
 
 ## Decision
 

@@ -1,6 +1,8 @@
-# 9. Two phase-specific tools, always present
+---
+status: accepted
+---
 
-**Status:** accepted. Supersedes ADR 7.
+# 9. Two phase-specific tools, always present
 
 ## Decision
 

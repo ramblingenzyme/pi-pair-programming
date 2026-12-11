@@ -1,6 +1,8 @@
-# 6. Refinement steps sit beside DESIGN and BUILD
+---
+status: accepted
+---
 
-**Status:** accepted. Amends ADR 3.
+# 6. Refinement steps sit beside DESIGN and BUILD
 
 ## Decision
 

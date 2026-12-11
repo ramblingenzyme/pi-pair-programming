@@ -1,6 +1,8 @@
-# 2. Agent claims may add oversight, never remove it
+---
+status: amended by [ADR-0004](0004-plans-are-approved-only-by-a-person.md), [ADR-0005](0005-agent-checkpoint-requests-are-trusted-in-build.md)
+---
 
-**Status:** accepted. Amended by ADR 4 and ADR 5.
+# 2. Agent claims may add oversight, never remove it
 
 ## Decision
 

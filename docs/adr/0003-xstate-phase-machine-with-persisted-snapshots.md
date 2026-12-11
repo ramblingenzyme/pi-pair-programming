@@ -1,6 +1,8 @@
-# 3. xstate phase machine with persisted snapshots
+---
+status: amended by [ADR-0006](0006-refinement-steps-sit-beside-design-and-build.md)
+---
 
-**Status:** accepted. Amended by ADR 6.
+# 3. xstate phase machine with persisted snapshots
 
 ## Decision
 

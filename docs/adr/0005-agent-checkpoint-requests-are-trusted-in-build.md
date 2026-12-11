@@ -1,6 +1,8 @@
-# 5. Agent checkpoint requests are trusted in BUILD
+---
+status: accepted
+---
 
-**Status:** accepted. Amends ADR 2.
+# 5. Agent checkpoint requests are trusted in BUILD
 
 ## Decision
 

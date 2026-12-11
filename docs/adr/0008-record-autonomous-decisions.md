@@ -1,6 +1,8 @@
-# 8. Record autonomous decisions
+---
+status: accepted
+---
 
-**Status:** accepted.
+# 8. Record autonomous decisions
 
 ## Decision
 

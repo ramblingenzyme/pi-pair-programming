@@ -1,6 +1,8 @@
-# 1. Hard rules before a swappable Decider
+---
+status: accepted
+---
 
-**Status:** accepted
+# 1. Hard rules before a swappable Decider
 
 ## Decision
 

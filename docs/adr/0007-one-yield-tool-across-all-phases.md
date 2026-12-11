@@ -1,6 +1,8 @@
-# 7. One yield tool across all phases
+---
+status: superseded by [ADR-0009](0009-two-phase-specific-tools.md)
+---
 
-**Status:** accepted. Amends ADR 2, ADR 4, ADR 5.
+# 7. One yield tool across all phases
 
 ## Decision
 
