@@ -32,7 +32,7 @@ const MUTATING = [
 ];
 
 // Git is allowlisted rather than pattern-matched: an unlisted subcommand fails closed, to a confirm.
-const GIT_READ_ONLY = new Set(["status", "diff", "log", "show", "blame", "grep", "ls-files", "rev-parse"]);
+const GIT_READ_ONLY = new Set(["status", "diff", "log", "show", "blame", "grep", "ls-files", "rev-parse", "rev-list", "merge-base", "cat-file", "check-ignore", "merge-tree"]);
 // git, its global options (-C and -c take a value), then the subcommand.
 const GIT_CALL = /\bgit(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(\w[\w-]*)/g;
 
