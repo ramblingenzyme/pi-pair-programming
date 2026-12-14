@@ -33,12 +33,37 @@ const MUTATING = [
 
 // Git is allowlisted rather than pattern-matched: an unlisted subcommand fails closed, to a confirm.
 const GIT_READ_ONLY = new Set(["status", "diff", "log", "show", "blame", "grep", "ls-files", "rev-parse", "rev-list", "merge-base", "cat-file", "check-ignore", "merge-tree"]);
-// git, its global options (-C and -c take a value), then the subcommand.
-const GIT_CALL = /\bgit(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(\w[\w-]*)/g;
+
+// Subcommands that are safe only with certain argument forms. The predicate tests the args tail.
+const GIT_CONDITIONAL: Record<string, RegExp | ((args: string) => boolean)> = {
+  stash: /^(list|show|branch)\b/,
+  remote: /^$|^(-v\b|--verbose\b|show\b)/,
+  tag: /^$|^(-l\b|--list\b|-n\b|--sort\b|--format\b|--column\b)/,
+  branch: (args) => {
+    if (args === "") return true;
+    const first = args.split(/\s+/)[0];
+    return /^-[^dDmMc]|^--(?!delete|edit-description)/.test(first);
+  },
+  config: (args) => {
+    if (args === "") return true;
+    if (/^(-l\b|--list\b|--get\b)/.test(args)) return true;
+    return /^[^\s-]\S*$/.test(args);
+  },
+};
+
+// git, its global options (-C and -c take a value), then the subcommand and its args.
+const GIT_CALL = /\bgit(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(\w[\w-]*)((?:[^;&|`\n])*)/g;
 
 function hasUnlistedGit(command: string): boolean {
-  for (const [, subcommand] of command.matchAll(GIT_CALL)) {
-    if (!GIT_READ_ONLY.has(subcommand)) return true;
+  for (const [, subcommand, rawTail] of command.matchAll(GIT_CALL)) {
+    if (GIT_READ_ONLY.has(subcommand)) continue;
+    const conditional = GIT_CONDITIONAL[subcommand];
+    if (conditional) {
+      const args = rawTail.split("$(")[0].trim();
+      const ok = typeof conditional === "function" ? conditional(args) : conditional.test(args);
+      if (ok) continue;
+    }
+    return true;
   }
   return false;
 }

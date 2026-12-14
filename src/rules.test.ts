@@ -59,6 +59,18 @@ describe("isMutating", () => {
     "cmd 2> /dev/null",
     "cmd >&2",
     "perl -ne 'print if /x/' f",
+    "git stash list",
+    "git stash show -p",
+    "git remote",
+    "git remote -v",
+    "git remote show origin",
+    "git branch -a",
+    "git branch --show-current",
+    "git tag",
+    "git tag -l 'v*'",
+    "git config user.name",
+    "git config --list",
+    "git config --get remote.origin.url",
   ]) {
     it(`allows ${command} in read-only phases`, () => expect(isMutating(command)).toBe(false));
   }
@@ -73,7 +85,15 @@ describe("isMutating", () => {
     "cmd >&file",
     "perl -pi -e s/a/b/ f",
     "git rm a.ts",
-    "git branch -a",
+    "git stash",
+    "git stash pop",
+    "git stash push -- .",
+    "git remote add upstream https://example.com",
+    "git remote remove upstream",
+    "git branch feature-x",
+    "git branch -d merged",
+    "git tag v1.0",
+    "git config user.email a@b.c",
     "git diff --output=patch.txt",
   ]) {
     it(`blocks ${command} in read-only phases`, () => expect(isMutating(command)).toBe(true));
