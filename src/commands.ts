@@ -10,6 +10,7 @@ import type { DecisionStore } from "./decisions/store.ts";
 import type { TodoStore } from "./todos/store.ts";
 import { type TodoAction, TodoListComponent } from "./todos/list.ts";
 import { type DecisionAction, DecisionListComponent } from "./decisions/list.ts";
+import { toggleVibe } from "./vibe.ts";
 
 export function registerCommands(
   pi: ExtensionAPI,
@@ -133,12 +134,8 @@ export function registerCommands(
   pi.registerCommand("vibe", {
     description: "Toggle vibe mode: no phase enforcement, work directly with the user",
     handler: async (_args, ctx) => {
-      const snapshot = actor.getSnapshot();
-      const isVibe = phaseOf(snapshot) === "VIBE";
       await abortRunningTurn(ctx);
-      actor.send({ type: "TOGGLE_VIBE" });
-      ctx.ui.notify(isVibe ? "Vibe mode off" : "Vibe mode on", "info");
-      pi.sendMessage(bannerMessage(actor.getSnapshot(), decisions.getState().decisions));
+      toggleVibe(pi, ctx, actor, decisions);
     },
   });
 

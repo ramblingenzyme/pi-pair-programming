@@ -30,6 +30,8 @@ Judgment calls default to the user's current session model with thinking turned 
 
 Each new prompt in IDLE is classified by effort. **Trivial** tasks go straight to BUILD. **Standard** and **complex** tasks start in DESIGN. For complex tasks the agent is told to explore the code before proposing a plan.
 
+A fresh session opens a menu to choose the session mode: **Pair programming** (the normal phase workflow) or **Vibe** (override mode, entered directly). It appears only when the session is empty, so resuming an existing session (with `pi -r` or `/resume`) never prompts; dismissing it defaults to pair programming. You can also toggle VIBE mid-session with `/vibe`.
+
 The rules of the whole workflow are appended to the system prompt. A short banner stating the current phase and what to do now goes to the model at the start of every prompt, again at every phase change, and again after compaction.
 
 ### Checkpoints
@@ -56,6 +58,7 @@ See [docs/adr](docs/adr) for the reasoning.
 | `/refine [what]`                   | Start a refinement task. At a checkpoint, propose refinements to the current task.                                      |
 | `/continue`                        | Move on: approve the plan in DESIGN, leave a checkpoint to resume building or refining, or agree a refinement proposal. |
 | `/done`                            | End the current task.                                                                                                   |
+| `/vibe`                            | Toggle VIBE mode: no phase enforcement, no checkpoints, no read-only restrictions.                                       |
 | `/phase`                           | Show the phase, effort and task.                                                                                        |
 | `/judge-model [provider/model-id]` | Show or set the model for judgment calls. `/judge-model default` resets.                                                |
 

@@ -9,6 +9,7 @@ import {
 } from "./machine.ts";
 import type { DecisionStore } from "./decisions/store.ts";
 import type { TodoStore } from "./todos/store.ts";
+import { toggleVibe } from "./vibe.ts";
 
 const STATE_ENTRY = "pair-state";
 
@@ -39,17 +40,30 @@ export function registerSessionHooks(
     applyPhase(snapshot);
   });
 
-  pi.on("session_start", async (_event, ctx) => {
+  pi.on("session_start", async (event, ctx) => {
     state.session = ctx;
     todos.load(ctx);
     decisions.load(ctx);
-    const saved = ctx.sessionManager
-      .getBranch()
+    const branch = ctx.sessionManager.getBranch();
+    const saved = branch
       .filter((e) => e.type === "custom" && e.customType === STATE_ENTRY)
       .pop() as { data?: PairSnapshot } | undefined;
     lastMode = undefined;
     actor.reset(restorable(saved?.data));
     actor.start();
+
+    // Ask only when there is nothing to resume into. Launch-time -r/--session reports reason
+    // "startup" just like a fresh pi, so reason alone can't gate this; an empty branch can.
+    // Dismissal, abort, or no UI all leave it at pair programming: the oversight-preserving default.
+    const hasHistory = branch.some((e) => e.type === "message");
+    if ((event.reason === "startup" || event.reason === "new") && !hasHistory && ctx.hasUI) {
+      const choice = await ctx.ui.select(
+        "Session mode",
+        ["Pair programming", "Vibe"],
+        { signal: ctx.signal },
+      );
+      if (choice === "Vibe") toggleVibe(pi, ctx, actor, decisions);
+    }
 
     const { factory, requestRender } = buildFooter(actor, todos, decisions, ctx);
     state.footerRequestRender = requestRender;

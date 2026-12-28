@@ -27,9 +27,10 @@ Read-only is a state tag (`readOnly`), not a phase list. Edit/write tools are re
 - **`index.ts`**: Entry point: flag registration, extension wiring
 - **`machine.ts`**: xstate phase machine, snapshot persistence, phase helpers
 - **`tools.ts`**: Tool registration (`propose`, `checkpoint`, `record_decision`)
-- **`commands.ts`**: Slash commands (`/design`, `/continue`, `/refine`, `/done`, `/phase`, `/judge-model`)
+- **`commands.ts`**: Slash commands (`/design`, `/continue`, `/refine`, `/done`, `/phase`, `/vibe`, `/judge-model`)
+- **`vibe.ts`**: `toggleVibe` — the shared vibe-mode transition (flip mode, notify, announce banner), used by `/vibe` and the session-start chooser
 - **`rules.ts`**: Hard deterministic rules (confirm for destructive commands and non-allowlisted git, read-only enforcement, thrash limit)
-- **`session-hooks.ts`**: `session_start`, `session_before_compact`, `session_compact` hook registration
+- **`session-hooks.ts`**: `session_start` (including the fresh-session pair/vibe mode chooser), `session_before_compact`, `session_compact` hook registration
 - **`turn-hooks.ts`**: `input`, `before_agent_start`, `tool_call`, `turn_end`, `agent_before_settle` hook registration
 - **`src/judge/config.ts`**: Judge model resolution and session-scoped override persistence
 - **`src/judge/decider.ts`**: Decider interface
@@ -77,6 +78,8 @@ README.md is user-facing documentation; AGENTS.md is working instructions for ag
 ## Session state
 
 Phase state persists as `pair-state` entries in the session file. Snapshots from older machine shapes are rejected by `restorable()` and sessions start fresh in IDLE.
+
+On `session_start`, a menu offers Pair programming or Vibe via `toggleVibe`. It fires only for reason `startup`/`new` on an empty branch — launch-time `-r`/`--session` also report `startup`, so an empty-branch check (not reason alone) is what avoids prompting when resuming. Dismissal, abort, and no-UI leave it in pair programming.
 
 Judge calls are recorded as `pair-judge` entries with the question, raw reply or error, and whether rules answered instead.
 
