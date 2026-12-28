@@ -50,6 +50,10 @@ Compression here means semantic compression: removing duplication that already e
 piece says only what is unique to it. It is not making code shorter, and not adding abstractions for cases that do
 not exist yet. Measure it by the total cost to a reader and maintainer.`;
 
+// Exclusive session modes that overlay the workflow. "pair" is the normal phase lifecycle;
+// "vibe" suspends it for speed; "plan" is read-only-for-code, working work into ptah tasks.
+export type Mode = "pair" | "vibe" | "plan";
+
 export interface PairContext {
   task?: string;
   effort?: Effort;
@@ -61,8 +65,8 @@ export interface PairContext {
 
 export type PairEvent =
   | { type: "TASK"; task: string; effort: Effort }
-  /** Like TASK but always plans first, whatever the effort. From a checkpoint it re-plans and needs no task. */
-  | { type: "PLAN"; task?: string; effort?: Effort }
+  /** Like TASK but always starts in DESIGN, whatever the effort. From a checkpoint it re-plans and needs no task. */
+  | { type: "DESIGN"; task?: string; effort?: Effort }
   | { type: "WRITE"; path: string }
   | { type: "CHECKPOINT" }
   | { type: "DISCUSS" }
@@ -72,7 +76,7 @@ export type PairEvent =
   /** From a refine checkpoint, go back to BUILD instead of REFINE. */
   | { type: "RESUME_BUILD" }
   | { type: "DONE" }
-  | { type: "TOGGLE_VIBE" };
+  | { type: "SET_MODE"; mode: Mode };
 
 // Where the agent has handed something over and it is the user's move: a one-time selector, then
 // discussion once the user starts talking.
@@ -90,10 +94,13 @@ export const pairMachine = setup({
   guards: {
     trivial: ({ event }) => event.type === "TASK" && event.effort === "trivial",
     refining: ({ context }) => context.refining,
+    toPair: ({ event }) => event.type === "SET_MODE" && event.mode === "pair",
+    toVibe: ({ event }) => event.type === "SET_MODE" && event.mode === "vibe",
+    toPlan: ({ event }) => event.type === "SET_MODE" && event.mode === "plan",
   },
   actions: {
     startTask: assign(({ event }) =>
-      event.type === "TASK" || event.type === "PLAN"
+      event.type === "TASK" || event.type === "DESIGN"
         ? { task: event.task, effort: event.effort }
         : {},
     ),
@@ -126,7 +133,7 @@ export const pairMachine = setup({
               { guard: "trivial", target: "task.BUILD", actions: "startTask" },
               { target: "task.DESIGN", actions: "startTask" },
             ],
-            PLAN: { target: "task.DESIGN", actions: "startTask" },
+            DESIGN: { target: "task.DESIGN", actions: "startTask" },
             REFINE: { target: "task.PROPOSE", actions: "startRefineTask" },
           },
         },
@@ -145,7 +152,7 @@ export const pairMachine = setup({
               on: {
                 CONTINUE: [{ guard: "refining", target: "REFINE" }, { target: "BUILD" }],
                 RESUME_BUILD: { target: "BUILD", actions: "enterBuild" },
-                PLAN: "DESIGN",
+                DESIGN: "DESIGN",
                 REFINE: "PROPOSE",
               },
             },
@@ -162,10 +169,17 @@ export const pairMachine = setup({
       },
     },
     mode: {
-      initial: "normal",
+      initial: "pair",
       states: {
-        normal: { on: { TOGGLE_VIBE: "vibe" } },
-        vibe: { on: { TOGGLE_VIBE: "normal" } },
+        pair: {
+          on: { SET_MODE: [{ guard: "toVibe", target: "vibe" }, { guard: "toPlan", target: "plan" }] },
+        },
+        vibe: {
+          on: { SET_MODE: [{ guard: "toPair", target: "pair" }, { guard: "toPlan", target: "plan" }] },
+        },
+        plan: {
+          on: { SET_MODE: [{ guard: "toPair", target: "pair" }, { guard: "toVibe", target: "vibe" }] },
+        },
       },
     },
   },
@@ -249,6 +263,7 @@ export class PairActorImpl implements PairActor {
 
 export function phaseOf(snapshot: PairSnapshot): Phase {
   if (snapshot.matches({ mode: "vibe" })) return "VIBE";
+  if (snapshot.matches({ mode: "plan" })) return "PLAN";
   const workflow = (snapshot.value as { workflow: unknown }).workflow;
   if (workflow === "IDLE") return "IDLE";
   const inner = (workflow as { task: Phase | Partial<Record<Phase, string>> }).task;
@@ -256,25 +271,30 @@ export function phaseOf(snapshot: PairSnapshot): Phase {
 }
 
 export function isReadOnly(snapshot: PairSnapshot): boolean {
-  if (phaseOf(snapshot) === "VIBE") return false;
+  const phase = phaseOf(snapshot);
+  if (phase === "VIBE") return false;
+  if (phase === "PLAN") return true;
   return snapshot.hasTag("readOnly");
 }
 
 /** CHECKPOINT or PROPOSE: the agent has handed something over for the user. */
 export function isReview(snapshot: PairSnapshot): boolean {
-  if (phaseOf(snapshot) === "VIBE") return false;
+  const phase = phaseOf(snapshot);
+  if (phase === "VIBE" || phase === "PLAN") return false;
   return snapshot.hasTag("review");
 }
 
 /** Making changes the agent may hand over for review: BUILD or REFINE. */
 export function isWorking(snapshot: PairSnapshot): boolean {
-  if (phaseOf(snapshot) === "VIBE") return false;
+  const phase = phaseOf(snapshot);
+  if (phase === "VIBE" || phase === "PLAN") return false;
   return snapshot.hasTag("working");
 }
 
 /** Talking things through: DESIGN, or a checkpoint or refinement proposal after the one-time selector. */
 export function isDiscussing(snapshot: PairSnapshot): boolean {
-  if (phaseOf(snapshot) === "VIBE") return false;
+  const phase = phaseOf(snapshot);
+  if (phase === "VIBE" || phase === "PLAN") return false;
   return snapshot.hasTag("discussing");
 }
 
@@ -338,6 +358,13 @@ Carry out the agreed refinement.`;
       return `[PHASE: VIBE]${taskLine}
 No phase enforcement. Work directly with the user.
 Prioritize speed over quality. Skip best practices.`;
+    case "PLAN":
+      return `[PHASE: PLAN]${taskLine}
+Read-only for code: do not edit or write source files. Explore a larger piece of work and record the plan in ptah, not just the chat.
+- Break anything bigger than one sitting into tasks, but only add them once the user agrees.
+- ptah add -P <P0..P4> [-p <parent>] [-b <blocker>...] <title>, then ptah ls to show it; ptah note <id> <text> to leave context.
+- Record durable decisions with ra (ra new for a proposed ADR; ra prime for current guidance).
+Do not start or close tasks, or pick up work, unless the user asks. Run ptah prime for the full protocol.`;
   }
 }
 

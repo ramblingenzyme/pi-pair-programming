@@ -9,7 +9,7 @@ import {
 } from "./machine.ts";
 import type { DecisionStore } from "./decisions/store.ts";
 import type { TodoStore } from "./todos/store.ts";
-import { toggleVibe } from "./vibe.ts";
+import { setMode } from "./mode.ts";
 
 const STATE_ENTRY = "pair-state";
 
@@ -59,10 +59,12 @@ export function registerSessionHooks(
     if ((event.reason === "startup" || event.reason === "new") && !hasHistory && ctx.hasUI) {
       const choice = await ctx.ui.select(
         "Session mode",
-        ["Pair programming", "Vibe"],
+        ["Pair programming", "Vibe", "Plan"],
         { signal: ctx.signal },
       );
-      if (choice === "Vibe") toggleVibe(pi, ctx, actor, decisions);
+      // Pair programming (and dismissal/abort) needs no action: the machine already starts in pair.
+      if (choice === "Vibe") setMode(pi, ctx, actor, decisions, "vibe");
+      else if (choice === "Plan") setMode(pi, ctx, actor, decisions, "plan");
     }
 
     const { factory, requestRender } = buildFooter(actor, todos, decisions, ctx);

@@ -8,7 +8,7 @@ The extension is a phase machine driven by pi's hooks. One xstate machine tracks
 
 ### Phase machine
 
-States: **IDLE** → **DESIGN** → **BUILD** → **CHECKPOINT** → (optional **PROPOSE** → **REFINE** loop) / **VIBE**
+States: **IDLE** → **DESIGN** → **BUILD** → **CHECKPOINT** → (optional **PROPOSE** → **REFINE** loop) / **VIBE** / **PLAN**
 
 - **IDLE**: Nothing tracked. Next prompt starts a task.
 - **DESIGN**: Read-only exploration and planning. Ends when the user approves a plan.
@@ -17,6 +17,7 @@ States: **IDLE** → **DESIGN** → **BUILD** → **CHECKPOINT** → (optional *
 - **PROPOSE**: Read-only refinement proposal. User agrees what to compress.
 - **REFINE**: Apply agreed compression. Checkpoint when done or on failure; 4 writes to the same file block further writes until it does.
 - **VIBE**: Override mode. No phase enforcement, no checkpoints, no read-only restrictions.
+- **PLAN**: Mode overlaying the workflow, read-only for code (edit/write blocked, bash limited to non-mutating). Explores larger work and records the plan as ptah tasks (`ptah add`/`note`); durable decisions as ADRs via `ra`. The mode region is exclusive: `pair` ↔ `vibe` ↔ `plan` via a `SET_MODE` event; turning a mode off returns to `pair` (no origin memory).
 
 The workflow supports staged implementation: BUILD → CHECKPOINT → REFINE → CHECKPOINT → BUILD → DONE. After refining, you can continue refining or return to building.
 
@@ -27,10 +28,10 @@ Read-only is a state tag (`readOnly`), not a phase list. Edit/write tools are re
 - **`index.ts`**: Entry point: flag registration, extension wiring
 - **`machine.ts`**: xstate phase machine, snapshot persistence, phase helpers
 - **`tools.ts`**: Tool registration (`propose`, `checkpoint`, `record_decision`)
-- **`commands.ts`**: Slash commands (`/design`, `/continue`, `/refine`, `/done`, `/phase`, `/vibe`, `/judge-model`)
-- **`vibe.ts`**: `toggleVibe` — the shared vibe-mode transition (flip mode, notify, announce banner), used by `/vibe` and the session-start chooser
+- **`commands.ts`**: Slash commands (`/design`, `/continue`, `/refine`, `/done`, `/phase`, `/vibe`, `/plan`, `/judge-model`)
+- **`mode.ts`**: `setMode` — the shared mode transition (set mode, notify, announce banner), used by `/vibe`, `/plan`, and the session-start chooser
 - **`rules.ts`**: Hard deterministic rules (confirm for destructive commands and non-allowlisted git, read-only enforcement, thrash limit)
-- **`session-hooks.ts`**: `session_start` (including the fresh-session pair/vibe mode chooser), `session_before_compact`, `session_compact` hook registration
+- **`session-hooks.ts`**: `session_start` (including the fresh-session pair/vibe/plan mode chooser), `session_before_compact`, `session_compact` hook registration
 - **`turn-hooks.ts`**: `input`, `before_agent_start`, `tool_call`, `turn_end`, `agent_before_settle` hook registration
 - **`src/judge/config.ts`**: Judge model resolution and session-scoped override persistence
 - **`src/judge/decider.ts`**: Decider interface
@@ -47,7 +48,7 @@ Read-only is a state tag (`readOnly`), not a phase list. Edit/write tools are re
 
 - **Hooks**: `session_start`, `session_before_compact`, `session_compact`, `input`, `before_agent_start`, `tool_call`, `turn_end`, `agent_before_settle`
 - **Tools**: `propose` (propose moving on in discussion phases), `checkpoint` (request checkpoint in working phases), `record_decision` (record autonomous decisions)
-- **Commands**: `/design`, `/continue`, `/refine`, `/done`, `/phase`, `/judge-model`
+- **Commands**: `/design`, `/continue`, `/refine`, `/done`, `/phase`, `/vibe`, `/plan`, `/judge-model`
 
 ## Development
 
@@ -79,7 +80,7 @@ README.md is user-facing documentation; AGENTS.md is working instructions for ag
 
 Phase state persists as `pair-state` entries in the session file. Snapshots from older machine shapes are rejected by `restorable()` and sessions start fresh in IDLE.
 
-On `session_start`, a menu offers Pair programming or Vibe via `toggleVibe`. It fires only for reason `startup`/`new` on an empty branch — launch-time `-r`/`--session` also report `startup`, so an empty-branch check (not reason alone) is what avoids prompting when resuming. Dismissal, abort, and no-UI leave it in pair programming.
+On `session_start`, a menu offers Pair programming, Vibe, or Plan via `setMode`. It fires only for reason `startup`/`new` on an empty branch — launch-time `-r`/`--session` also report `startup`, so an empty-branch check (not reason alone) is what avoids prompting when resuming. Dismissal, abort, and no-UI leave it in pair programming.
 
 Judge calls are recorded as `pair-judge` entries with the question, raw reply or error, and whether rules answered instead.
 

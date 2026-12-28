@@ -34,6 +34,10 @@ export function buildCompactionInstructions(
     parts.push(
       "\nCurrent state: VIBE mode. No phase enforcement. Work directly with the user.",
     );
+  } else if (phase === "PLAN") {
+    parts.push(
+      "\nCurrent state: PLAN mode. Read-only for code. Break larger work into ptah tasks; run ptah prime for the full protocol.",
+    );
   } else if (phase === "IDLE" && !task) {
     parts.push(
       "\nCurrent state: IDLE with no active task. The session may contain completed work from earlier.",

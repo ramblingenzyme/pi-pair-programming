@@ -27,10 +27,11 @@ Judgment calls default to the user's current session model with thinking turned 
 | **PROPOSE**    | Read only. It proposes what is worth compressing, meaning duplication that already exists in the code, not terseness. You discuss the proposal the way you discuss a checkpoint.    | You agree to the proposal.                                                                               |
 | **REFINE**     | It compresses what you agreed, without changing behaviour.                                                                                                                          | The agent calls `checkpoint`, a failure stops it, or 4 edits to one file block further writes.   |
 | **VIBE**       | Override mode. No phase enforcement, no checkpoints, no read-only restrictions. Work directly with the user.                                                                        | Toggle off to return to normal workflow.                                                    |
+| **PLAN**       | Read-only for code. Explores larger work and records the plan as **ptah** tasks (`ptah add`/`note`), breaking a big ask down once you agree. Durable decisions go through **ra** (ADRs). | Toggle off to return to normal workflow.                                                    |
 
 Each new prompt in IDLE is classified by effort. **Trivial** tasks go straight to BUILD. **Standard** and **complex** tasks start in DESIGN. For complex tasks the agent is told to explore the code before proposing a plan.
 
-A fresh session opens a menu to choose the session mode: **Pair programming** (the normal phase workflow) or **Vibe** (override mode, entered directly). It appears only when the session is empty, so resuming an existing session (with `pi -r` or `/resume`) never prompts; dismissing it defaults to pair programming. You can also toggle VIBE mid-session with `/vibe`.
+A fresh session opens a menu to choose the session mode: **Pair programming** (the normal phase workflow), **Vibe** (override mode), or **Plan** (read-only-for-code, breaking work into ptah tasks). It appears only when the session is empty, so resuming an existing session (with `pi -r` or `/resume`) never prompts; dismissing it defaults to pair programming. You can also switch mid-session with `/vibe` or `/plan`.
 
 The rules of the whole workflow are appended to the system prompt. A short banner stating the current phase and what to do now goes to the model at the start of every prompt, again at every phase change, and again after compaction.
 
@@ -59,6 +60,7 @@ See [docs/adr](docs/adr) for the reasoning.
 | `/continue`                        | Move on: approve the plan in DESIGN, leave a checkpoint to resume building or refining, or agree a refinement proposal. |
 | `/done`                            | End the current task.                                                                                                   |
 | `/vibe`                            | Toggle VIBE mode: no phase enforcement, no checkpoints, no read-only restrictions.                                       |
+| `/plan`                            | Toggle PLAN mode: read-only for code, plan the work into ptah tasks.                                                     |
 | `/phase`                           | Show the phase, effort and task.                                                                                        |
 | `/judge-model [provider/model-id]` | Show or set the model for judgment calls. `/judge-model default` resets.                                                |
 
@@ -66,7 +68,7 @@ Running `rm -rf`, `sudo`, `git push --force`, `git reset --hard` or similar asks
 
 ## Agent tools
 
-These tools are always present in all phases except IDLE and VIBE:
+These tools are always present in all phases except IDLE, VIBE, and PLAN:
 
 - **`propose`**: in discussion phases (DESIGN, CHECKPOINT — DISCUSSION, PROPOSE — DISCUSSION), the agent proposes moving on and you confirm with your last message quoted. In review states (CHECKPOINT, PROPOSE before you respond), the agent summarizes and waits.
 - **`checkpoint`**: in working phases (BUILD, REFINE), the agent requests a checkpoint for review when something is worth a look, after a refinement round, or when a refinement fails.

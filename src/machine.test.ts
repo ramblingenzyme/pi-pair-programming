@@ -207,14 +207,14 @@ describe("pairMachine", () => {
     expect(phase(actor)).toBe("IDLE");
   });
 
-  it("plans first on PLAN, even for trivial work, and re-plans from a checkpoint", () => {
+  it("starts in DESIGN on DESIGN event, even for trivial work, and re-plans from a checkpoint", () => {
     const actor = started();
-    actor.send({ type: "PLAN", task: "fix typo", effort: "trivial" });
+    actor.send({ type: "DESIGN", task: "fix typo", effort: "trivial" });
     expect(phase(actor)).toBe("DESIGN");
     expect(actor.getSnapshot().context).toMatchObject({ task: "fix typo", effort: "trivial" });
     actor.send({ type: "CONTINUE" });
     actor.send({ type: "CHECKPOINT" });
-    actor.send({ type: "PLAN" });
+    actor.send({ type: "DESIGN" });
     expect(phase(actor)).toBe("DESIGN");
     expect(actor.getSnapshot().context.task).toBe("fix typo");
   });
@@ -236,14 +236,38 @@ describe("pairMachine", () => {
     const actor = started();
     actor.send({ type: "TASK", task: "t", effort: "trivial" });
     expect(phase(actor)).toBe("BUILD");
-    actor.send({ type: "TOGGLE_VIBE" });
+    actor.send({ type: "SET_MODE", mode: "vibe" });
     expect(phase(actor)).toBe("VIBE");
     expect(isReadOnly(actor.getSnapshot())).toBe(false);
     expect(isWorking(actor.getSnapshot())).toBe(false);
     expect(isDiscussing(actor.getSnapshot())).toBe(false);
-    actor.send({ type: "TOGGLE_VIBE" });
+    actor.send({ type: "SET_MODE", mode: "pair" });
     expect(phase(actor)).toBe("BUILD");
     expect(isWorking(actor.getSnapshot())).toBe(true);
+  });
+
+  it("plan mode is read-only and suspends the workflow's working/review tags", () => {
+    const actor = started();
+    actor.send({ type: "TASK", task: "t", effort: "standard" });
+    actor.send({ type: "CONTINUE" });
+    expect(phase(actor)).toBe("BUILD");
+    actor.send({ type: "SET_MODE", mode: "plan" });
+    expect(phase(actor)).toBe("PLAN");
+    expect(isReadOnly(actor.getSnapshot())).toBe(true);
+    expect(isWorking(actor.getSnapshot())).toBe(false);
+    actor.send({ type: "SET_MODE", mode: "pair" });
+    expect(phase(actor)).toBe("BUILD");
+    expect(isWorking(actor.getSnapshot())).toBe(true);
+  });
+
+  it("modes are mutually exclusive: vibe switches straight to plan, leaving to pair", () => {
+    const actor = started();
+    actor.send({ type: "SET_MODE", mode: "vibe" });
+    expect(phase(actor)).toBe("VIBE");
+    actor.send({ type: "SET_MODE", mode: "plan" });
+    expect(phase(actor)).toBe("PLAN");
+    actor.send({ type: "SET_MODE", mode: "pair" });
+    expect(phase(actor)).toBe("IDLE");
   });
 
   it("vibe mode overrides read-only phases", () => {
@@ -251,10 +275,10 @@ describe("pairMachine", () => {
     actor.send({ type: "TASK", task: "t", effort: "standard" });
     expect(phase(actor)).toBe("DESIGN");
     expect(isReadOnly(actor.getSnapshot())).toBe(true);
-    actor.send({ type: "TOGGLE_VIBE" });
+    actor.send({ type: "SET_MODE", mode: "vibe" });
     expect(phase(actor)).toBe("VIBE");
     expect(isReadOnly(actor.getSnapshot())).toBe(false);
-    actor.send({ type: "TOGGLE_VIBE" });
+    actor.send({ type: "SET_MODE", mode: "pair" });
     expect(phase(actor)).toBe("DESIGN");
     expect(isReadOnly(actor.getSnapshot())).toBe(true);
   });
@@ -262,13 +286,13 @@ describe("pairMachine", () => {
   it("restores vibe mode from a persisted snapshot", () => {
     const actor = started();
     actor.send({ type: "TASK", task: "t", effort: "trivial" });
-    actor.send({ type: "TOGGLE_VIBE" });
+    actor.send({ type: "SET_MODE", mode: "vibe" });
     const restored = createActor(pairMachine, {
       snapshot: JSON.parse(JSON.stringify(actor.getPersistedSnapshot())),
     });
     restored.start();
     expect(phase(restored)).toBe("VIBE");
-    restored.send({ type: "TOGGLE_VIBE" });
+    restored.send({ type: "SET_MODE", mode: "pair" });
     expect(phase(restored)).toBe("BUILD");
   });
 });

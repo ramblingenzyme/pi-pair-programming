@@ -10,7 +10,7 @@ import type { DecisionStore } from "./decisions/store.ts";
 import type { TodoStore } from "./todos/store.ts";
 import { type TodoAction, TodoListComponent } from "./todos/list.ts";
 import { type DecisionAction, DecisionListComponent } from "./decisions/list.ts";
-import { toggleVibe } from "./vibe.ts";
+import { setMode } from "./mode.ts";
 
 export function registerCommands(
   pi: ExtensionAPI,
@@ -91,10 +91,10 @@ export function registerCommands(
       await idleOrCheckpoint(
         ctx,
         async () => {
-          actor.send({ type: "PLAN", task, effort: await decider.classifyEffort(task) });
+          actor.send({ type: "DESIGN", task, effort: await decider.classifyEffort(task) });
         },
         () => {
-          actor.send({ type: "PLAN" });
+          actor.send({ type: "DESIGN" });
         },
         "Design",
       );
@@ -135,7 +135,15 @@ export function registerCommands(
     description: "Toggle vibe mode: no phase enforcement, work directly with the user",
     handler: async (_args, ctx) => {
       await abortRunningTurn(ctx);
-      toggleVibe(pi, ctx, actor, decisions);
+      setMode(pi, ctx, actor, decisions, phase() === "VIBE" ? "pair" : "vibe");
+    },
+  });
+
+  pi.registerCommand("plan", {
+    description: "Toggle plan mode: read-only for code, break larger work into ptah tasks",
+    handler: async (_args, ctx) => {
+      await abortRunningTurn(ctx);
+      setMode(pi, ctx, actor, decisions, phase() === "PLAN" ? "pair" : "plan");
     },
   });
 
