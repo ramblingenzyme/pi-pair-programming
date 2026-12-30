@@ -140,26 +140,24 @@ export function registerTurnHooks(
         const target = readOnlyTargetPhase(actor.getSnapshot());
         const currentPhase = phase();
         if (!target) return { block: true, reason: `${currentPhase} phase is read-only.` };
-        // A call needing confirmation folds the phase move and the allowance into one confirm, so
-        // the user isn't asked to move to a writable phase and then separately asked to allow the
-        // same command. Every such command is mutating, so this always matches here.
-        if (needsConfirm(command)) {
-          if (!ctx.hasUI)
-            return { block: true, reason: `${currentPhase} phase is read-only.` };
-          const choice = await ctx.ui.select(
-            `Confirm command in ${currentPhase} phase:\n\n  ${command}\n\nMove to ${target} and allow?`,
-            ["No", `Yes, move to ${target}`],
-            { signal: ctx.signal },
-          );
-          if (choice !== `Yes, move to ${target}`)
-            return { block: true, reason: `${currentPhase} phase is read-only.` };
+        if (!ctx.hasUI) return { block: true, reason: `${currentPhase} phase is read-only.` };
+        // Allow the command and move the phase are separate decisions: a mutating command during a
+        // read-only phase may be a one-off (scratch file, an unlisted-but-safe git call) that should
+        // not stand in for "the plan is approved, start building." "Stay" lets this one call through
+        // without touching the readOnly tag, so edit/write stay blocked; a later mutation prompts again.
+        const stay = `Allow once, stay in ${currentPhase}`;
+        const move = `Allow and move to ${target}`;
+        const choice = await ctx.ui.select(
+          `${currentPhase} is read-only:\n\n  ${command}\n\nAllow this command?`,
+          ["No", stay, move],
+          { signal: ctx.signal },
+        );
+        if (choice === move) {
           actor.send({ type: "CONTINUE" });
           return;
         }
-        const moved = await proposePhaseChange(ctx, target);
-        if (!moved) return { block: true, reason: `${currentPhase} phase is read-only.` };
-        actor.send({ type: "CONTINUE" });
-        return;
+        if (choice === stay) return;
+        return { block: true, reason: `${currentPhase} phase is read-only.` };
       }
       if (needsConfirm(command)) {
         if (!ctx.hasUI)
